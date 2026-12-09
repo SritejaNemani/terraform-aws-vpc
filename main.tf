@@ -13,6 +13,7 @@ resource "aws_internet_gateway" "main" {
 }
 
 #Public Subnets
+
 resource "aws_subnet" "public" {
   count = length(var.public_subnet_cidrs)
   vpc_id     = aws_vpc.main.id
@@ -23,39 +24,43 @@ resource "aws_subnet" "public" {
         local.common_tags,
         var.public_subnet_tags,
         {
-          Name = "${var.project}-${var.environment}-public-${local.az_names[count.index]}"
+          Name = "${var.project}-${var.environment}-public-${local.az_names[count.index]}" #roboshop-dev-public-us-east-1a; #roboshop-dev-public-us-east-1b
         }
     )
 }
 
 #Private Subnets
+#roboshop-dev-private-us-east-1a
+#roboshop-dev-private-us-east-1b
 resource "aws_subnet" "private" {
   count = length(var.private_subnet_cidrs)
   vpc_id     = aws_vpc.main.id
   cidr_block = var.private_subnet_cidrs[count.index]
   availability_zone = local.az_names[count.index]
-  # map_public_ip_on_launch = true                        # default is false - but this is a Public subnet so we need Public IP
+  # map_public_ip_on_launch = true                        # default is false - this is a Private subnet so we donot need Public IP
   tags = merge(
         local.common_tags,
         var.private_subnet_tags,
         {
-          Name = "${var.project}-${var.environment}-private-${local.az_names[count.index]}"
+          Name = "${var.project}-${var.environment}-private-${local.az_names[count.index]}" #roboshop-dev-private-us-east-1a; #roboshop-dev-private-us-east-1b
         }
     )
 }
 
 #Database Subnets
+#roboshop-dev-database-us-east-1a
+#roboshop-dev-database-us-east-1b
 resource "aws_subnet" "database" {
   count = length(var.database_subnet_cidrs)
   vpc_id     = aws_vpc.main.id
   cidr_block = var.database_subnet_cidrs[count.index]
-  # availability_zone = local.az_names[count.index]
-  map_public_ip_on_launch = true                        # default is false - but this is a Public subnet so we need Public IP
+  availability_zone = local.az_names[count.index]
+ # map_public_ip_on_launch = true                        # default is false - Private subnet so we donot need Public IP
   tags = merge(
         local.common_tags,
         var.database_subnet_tags,
         {
-          Name = "${var.project}-${var.environment}-database-${local.az_names[count.index]}"
+          Name = "${var.project}-${var.environment}-database-${local.az_names[count.index]}" #roboshop-dev-database-us-east-1a; #roboshop-dev-database-us-east-1b
         }
     )
 }
@@ -67,7 +72,7 @@ resource "aws_route_table" "public" {
         local.common_tags,
         var.public_route_table_tags,
         {
-          Name = "${var.project}-${var.environment}-public"
+          Name = "${var.project}-${var.environment}-public"  #roboshop-dev-public
         }
     )
 }
@@ -79,7 +84,7 @@ resource "aws_route_table" "private" {
         local.common_tags,
         var.private_route_table_tags,
         {
-          Name = "${var.project}-${var.environment}-public"
+          Name = "${var.project}-${var.environment}-private" #roboshop-dev-private
         }
     )
 }
@@ -91,7 +96,7 @@ resource "aws_route_table" "database" {
         local.common_tags,
         var.database_route_table_tags,
         {
-          Name = "${var.project}-${var.environment}-public"
+          Name = "${var.project}-${var.environment}-database" #roboshop-dev-database
         }
     )
 }
@@ -108,7 +113,7 @@ resource "aws_eip" "nat" {
         local.common_tags,
         var.eip_tags,
         {
-          Name = "${var.project}-${var.environment}-nat"
+          Name = "${var.project}-${var.environment}-nat"  #roboshop-dev-nat
         }
     )
 }
@@ -116,13 +121,13 @@ resource "aws_eip" "nat" {
 
 resource "aws_nat_gateway" "main" {
   allocation_id = aws_eip.nat.id
-  subnet_id     = aws_subnet.public[0].id    #we are slecting one of two available az's   #NAT is placed in PUBLIC to communicate (eggress only) with 0.0.0.0 
+  subnet_id     = aws_subnet.public[0].id    #we are slecting one of two available az's(us-east-1a)  #NAT is placed in PUBLIC to communicate (eggress only) with 0.0.0.0 
 
   tags = merge(
         local.common_tags,
         var.nat_gateway_tags,
         {
-          Name = "${var.project}-${var.environment}"
+          Name = "${var.project}-${var.environment}"  #roboshop-dev
         }
     )
 
